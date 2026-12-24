@@ -57,7 +57,7 @@
   .words p { max-width: 27em; text-wrap: balance; }
   #hint { font-size: 1.15em; color: var(--candle); }
   #details { padding-top: .5em; margin-bottom: .5em; }
-  #sign { font-family: 'Kalam', cursive; font-size: 1.5em; }
+  #sign { font-family: 'Kalam', cursive; font-size: 1.35em; }
   #again { margin-top: .5em; padding: .4em .8em; text-decoration: underline; text-underline-offset: .25em; }
   [hidden] { display: none !important; }
 
@@ -251,7 +251,7 @@
   <div class="words" aria-live="polite">
     <p id="details" hidden></p>
     <p id="hint">Pull the bow to untie it</p>
-    <p id="sign" hidden>Lots of love, Tristan x</p>
+    <p id="sign" hidden>Love from Dad, Ellie and Roza X</p>
     <button id="again" hidden>Wrap it up again</button>
   </div>
 </main>
@@ -395,7 +395,7 @@
     setTimeout(function () {
       phase = 'wake';
       $('title').textContent = 'It’s a MacBook Neo!';
-      $('details').textContent = 'In silver, with 512GB of storage and a fingerprint key so only you can unlock it.';
+      $('details').textContent = 'It has a fingerprint scanner, so only you can unlock it.';
       $('details').hidden = false;
       $('hint').textContent = 'Press the glowing key to wake it up';
       stage.classList.add('waiting');
@@ -411,6 +411,7 @@
     stage.classList.add('awake');
     $('touchid').disabled = true;
     $('title').textContent = 'Merry Christmas and happy birthday, Leah';
+    $('details').textContent = 'You can use it for your studies, and we hope you find it really useful.';
     $('hint').hidden = true;
     $('sign').hidden = false; $('again').hidden = false;
     burst(innerWidth * .15, innerHeight * .55, 90);
