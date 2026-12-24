@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A present for Leah</title>
+<meta name="description" content="Pull the bow to unwrap it.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f4b8e">
+<meta property="og:title" content="A present for Leah">
+<meta property="og:description" content="Pull the bow to unwrap it.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Yeseva+One&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #1f4b8e;
+    --sky-deep: #143263;
+    --pine: #0f6148;
+    --scarlet: #d5162f;
+    --icing: #fff6ea;
+    --candle: #ffc94d;
+    --w: min(88vw, 480px, 51dvh);
+    --lap-w: calc(var(--w) * .9);
+    --lap-h: calc(var(--lap-w) * .68);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    background: linear-gradient(var(--sky), var(--sky-deep));
+    color: var(--icing);
+    font-family: 'Yeseva One', Georgia, serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--candle); outline-offset: 4px; border-radius: 8px; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #snow { z-index: 0; }
+  #confetti { z-index: 20; }
+
+  main {
+    position: relative; z-index: 1;
+    height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(18px, 4.5dvh, 46px);
+    text-align: center;
+  }
+  h1 {
+    font-weight: 400; line-height: 1.12; text-wrap: balance;
+    font-size: clamp(1.7rem, min(7.6vw, 5.4dvh), 3.1rem);
+    max-width: 15em; min-height: 2.24em;
+    display: flex; align-items: flex-end;
+  }
+  .words { min-height: 9.6em; font-size: clamp(1rem, 2.4dvh, 1.2rem); line-height: 1.4; }
+  .words p { max-width: 27em; text-wrap: balance; }
+  #hint { font-size: 1.15em; color: var(--candle); }
+  #details { padding-top: .5em; margin-bottom: .5em; }
+  #sign { font-family: 'Kalam', cursive; font-size: 1.5em; }
+  #again { margin-top: .5em; padding: .4em .8em; text-decoration: underline; text-underline-offset: .25em; }
+  [hidden] { display: none !important; }
+
+  .stage {
+    position: relative; flex: none;
+    width: var(--w); height: calc(var(--w) * .98);
+    perspective: 1500px;
+  }
+
+  /* ---------- parcel, seen from above ---------- */
+  .parcel {
+    position: absolute; left: 0; top: 11%;
+    width: 100%; height: 76.5%;
+    z-index: 3;
+  }
+  .parcel-shadow {
+    position: absolute; inset: 0; border-radius: 6px;
+    box-shadow: 0 22px 40px rgba(5,16,40,.5);
+    transition: opacity .5s;
+  }
+  #paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; touch-action: none; }
+  #paper path { transform-box: fill-box; transform-origin: center; }
+  #paper .face { cursor: pointer; transition: transform .75s cubic-bezier(.3,.1,.7,1), opacity .75s ease-in; }
+  #paper .face.torn {
+    transform: translate(var(--tx), var(--ty)) rotate(var(--tr)) scale(.75);
+    opacity: 0; pointer-events: none;
+  }
+  .band { position: absolute; pointer-events: none; transition: transform .8s ease-in, opacity .8s ease-in; }
+  .band-v { left: 44%; width: 12%; top: 0; bottom: 0; box-shadow: 0 0 10px rgba(0,0,0,.35);
+    background: linear-gradient(90deg, #a50d22, #ee3b50 30%, #d5162f 55%, #f05a6b 75%, #a50d22); }
+  .band-h { top: 42%; height: 16%; left: 0; right: 0; box-shadow: 0 0 10px rgba(0,0,0,.35);
+    background: linear-gradient(#a50d22, #ee3b50 30%, #d5162f 55%, #f05a6b 75%, #a50d22); }
+  .untied .band-v { transform: translateY(130%); opacity: 0; }
+  .untied .band-h { transform: translateX(-130%); opacity: 0; }
+
+  #bow {
+    position: absolute; left: -2%; top: -21%;
+    width: 104%; height: auto; aspect-ratio: 400 / 330;
+    cursor: grab; touch-action: none;
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg));
+    transition: transform .45s cubic-bezier(.2,1.7,.4,1);
+    pointer-events: none;
+  }
+  #bow svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 9px 9px rgba(3,20,16,.45)); pointer-events: none; }
+  #bow svg path, #bow svg ellipse { pointer-events: visiblePainted; }
+  #bow.held { cursor: grabbing; transition: none; }
+  .loops { transform-origin: 200px 150px; transform: scale(calc(1 - var(--pull, 0) * .6)); transition: transform .3s; }
+  .tails { transform-origin: 200px 150px; transform: scaleY(calc(1 + var(--pull, 0) * .5)); transition: transform .3s; }
+  #bow.held .loops, #bow.held .tails { transition: none; }
+  .untied #bow { transform: translate(60%, -190%) rotate(70deg); opacity: 0; pointer-events: none; transition: transform .9s ease-in, opacity .9s ease-in; }
+  .untied #bow * { pointer-events: none; }
+
+  .tag {
+    position: absolute; right: -1.5%; bottom: -11%;
+    padding: .45em .9em .3em 1.7em;
+    background: var(--icing); color: #17335f;
+    font: 700 calc(var(--w) * .052)/1.2 'Kalam', cursive;
+    border-radius: 1.1em 5px 5px 1.1em;
+    transform: rotate(-7deg);
+    box-shadow: 0 5px 12px rgba(0,0,0,.35);
+    pointer-events: none; transition: transform .9s ease-in, opacity .7s ease-in;
+  }
+  .tag::before { content: ''; position: absolute; left: .6em; top: calc(50% - .25em); width: .5em; height: .5em; border-radius: 50%; background: var(--pine); }
+  .untied .tag { transform: translateY(260%) rotate(40deg); opacity: 0; }
+
+  /* ---------- laptop ---------- */
+  .laptop, .lid, .scene { transform-style: preserve-3d; -webkit-transform-style: preserve-3d; }
+  .laptop {
+    position: absolute; left: 5%; top: calc(49% - var(--lap-h) / 2);
+    width: var(--lap-w); height: var(--lap-h);
+    visibility: hidden;
+    transition: transform 1.7s cubic-bezier(.45,0,.2,1);
+  }
+  .show-laptop .laptop { visibility: visible; }
+  .is-open .laptop { transform: translateY(49%) rotateX(50deg); }
+  .base {
+    position: absolute; inset: 0; border-radius: 4.5% / 6.5%;
+    background: linear-gradient(160deg, #eceef0, #d3d6da);
+    box-shadow: 0 5px 0 #a9adb3, 0 26px 34px rgba(5,16,40,.45);
+  }
+  .keys { position: absolute; left: 5.5%; right: 5.5%; top: 7%; height: 50%; display: flex; flex-direction: column; gap: 3.2%; }
+  .row { flex: 1; display: flex; gap: 1%; }
+  .row:first-child { flex: .8; }
+  .key { flex: 1; background: #fbfcfd; border-radius: 14%/18%; box-shadow: 0 1px 1px rgba(40,50,70,.4); }
+  .trackpad { position: absolute; left: 31%; right: 31%; bottom: 5%; height: 33%; border-radius: 5%/8%; background: #dcdfe2; box-shadow: inset 0 0 0 1px #b9bdc3; }
+  #touchid { position: relative; background: #e3e6ea; display: block; }
+  #touchid::before { content: ''; position: absolute; left: 50%; top: 50%; width: 66%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; box-shadow: inset 0 0 0 1px #a4a9b1; }
+  #touchid::after { content: ''; position: absolute; inset: -16px -16px -20px -20px; }
+  .is-open.waiting #touchid { background: var(--candle); animation: glow 1.5s ease-in-out infinite; }
+  @keyframes glow { 0%,100% { box-shadow: 0 0 0 1px var(--candle); } 50% { box-shadow: 0 0 16px 9px rgba(255,201,77,.75); } }
+
+  .lid {
+    position: absolute; left: 0; bottom: 100%; width: 100%; height: 100%;
+    transform-origin: 50% 100%;
+    transform: rotateX(-179deg);
+    transition: transform 1.7s cubic-bezier(.45,0,.2,1);
+  }
+  .is-open .lid { transform: rotateX(-49deg); }
+  .face-out, .screen { position: absolute; inset: 0; border-radius: 4.5% / 6.5%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .face-out { transform: rotateX(180deg) translateZ(1px); background: linear-gradient(135deg, #f5f6f7, #cfd3d8 55%, #e4e7ea); display: grid; place-items: center; box-shadow: inset 0 0 0 1px #b8bcc2; }
+  .face-out svg { width: 17%; fill: #9aa0a8; }
+  .screen { transform: translateZ(1px); background: #08090b; box-shadow: 0 0 0 1px #b8bcc2; padding: 3.6%; }
+  .display {
+    width: 100%; height: 100%; border-radius: 2.5% / 3.8%; overflow: hidden;
+    display: grid; place-content: center; gap: .1em;
+    background:
+      radial-gradient(circle at 12% 110%, #ffc94d 0 24%, transparent 24.4%),
+      radial-gradient(circle at 92% -12%, #f7a8b8 0 34%, transparent 34.4%),
+      radial-gradient(circle at 84% 118%, #0f6148 0 36%, transparent 36.4%),
+      #d5162f;
+    opacity: 0; transition: opacity .9s;
+    font-size: calc(var(--w) * .062); line-height: 1.2;
+  }
+  .awake .display { opacity: 1; }
+  .display strong { font-weight: 400; font-size: 2.1em; line-height: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #snow, #confetti { display: none; }
+    *, *::before, *::after { transition-duration: .01s !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<main id="app">
+  <h1 id="title">Merry Christmas and happy birthday, Leah</h1>
+
+  <div class="stage" id="stage">
+    <div class="laptop" id="laptop">
+      <div class="base">
+        <div class="keys" id="keys"></div>
+        <div class="trackpad"></div>
+      </div>
+      <div class="lid">
+        <div class="screen"><div class="display" aria-hidden="true"><span>Hello</span><strong>Leah</strong></div></div>
+        <div class="face-out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></div>
+      </div>
+    </div>
+
+    <div class="parcel" id="parcel">
+      <div class="parcel-shadow" id="shadow"></div>
+      <svg id="paper" viewBox="0 0 400 306" preserveAspectRatio="none" role="button" aria-label="Tear the wrapping paper">
+        <defs>
+          <pattern id="wrap" width="100" height="102" patternUnits="userSpaceOnUse">
+            <rect width="100" height="102" fill="#0f6148"/>
+            <path d="M25 10l4.4 9.4 10.2 1.3-7.5 7 1.9 10.2-9-5-9 5 1.9-10.2-7.5-7 10.2-1.3z" fill="#fff6ea"/>
+            <g transform="translate(68 54) rotate(14)">
+              <rect width="11" height="32" rx="1.5" fill="#f7a8b8"/>
+              <path d="M0 9l11-6v5L0 14zM0 20l11-6v5L0 25zM0 31l11-6v5l-3 2H1z" fill="#fff6ea"/>
+              <path d="M5.500-13c5 6 4.500 11 0 11s-5-5 0-11z" fill="#ffc94d"/>
+            </g>
+            <g transform="translate(75 22)"><circle r="8.500" fill="#d5162f"/><rect x="-2.500" y="-12" width="5" height="4" fill="#ffc94d"/><path d="M-8-2q8 5 16 0" stroke="#fff6ea" stroke-width="2" fill="none"/></g>
+            <g fill="#d5162f"><path d="M24 76c-9-9-18-3-19 2 6 0 8 6 19-2zM26 76c9-9 18-3 19 2-6 0-8 6-19-2z" fill="#58b28f"/><circle cx="22" cy="79" r="3.600"/><circle cx="29" cy="79" r="3.600"/><circle cx="25.500" cy="73.500" r="3.600"/></g>
+          </pattern>
+        </defs>
+        <clipPath id="box"><rect width="400" height="306"/></clipPath><g id="edges" clip-path="url(#box)"></g><g id="faces"></g>
+      </svg>
+      <div class="band band-v"></div><div class="band band-h"></div>
+      <div class="tag">To Leah</div>
+      <button id="bow" aria-label="Pull the bow to untie it">
+        <svg viewBox="0 0 400 330" aria-hidden="true">
+          <defs>
+            <linearGradient id="satL" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="#ff7384"/><stop offset=".3" stop-color="#e2203a"/><stop offset=".62" stop-color="#f4485c"/><stop offset="1" stop-color="#970a1e"/></linearGradient>
+            <linearGradient id="satR" x1="1" y1="0" x2="0" y2=".6"><stop offset="0" stop-color="#ff7384"/><stop offset=".3" stop-color="#e2203a"/><stop offset=".62" stop-color="#f4485c"/><stop offset="1" stop-color="#970a1e"/></linearGradient>
+            <linearGradient id="tail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#970a1e"/><stop offset=".45" stop-color="#e9304a"/><stop offset="1" stop-color="#c01129"/></linearGradient>
+            <radialGradient id="knot" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#ff7b8b"/><stop offset=".5" stop-color="#dc1c35"/><stop offset="1" stop-color="#930a1d"/></radialGradient>
+          </defs>
+          <g class="tails" fill="url(#tail)">
+            <path d="M190 150C170 205 130 240 84 296l34-6 14 32c34-52 62-104 76-166z"/>
+            <path d="M210 150c20 55 60 90 106 146l-34-6-14 32c-34-52-62-104-76-166z"/>
+          </g>
+          <g class="loops">
+            <path d="M196 146C150 96 110 26 142 12c36-14 58 70 62 132z" fill="url(#satL)"/>
+            <path d="M204 146c46-50 86-120 54-134-36-14-58 70-62 132z" fill="url(#satR)"/>
+            <path d="M198 142C150 60 34 18 10 72c-26 62 40 142 188 90z" fill="url(#satL)"/>
+            <path d="M202 142c48-82 164-124 188-70 26 62-40 142-188 90z" fill="url(#satR)"/>
+            <path d="M184 146C140 98 62 66 42 94c-18 30 40 66 142 56z" fill="#8a0819"/>
+            <path d="M216 146c44-48 122-80 142-52 18 30-40 66-142 56z" fill="#8a0819"/>
+            <path d="M184 146C140 112 84 92 58 108c30-4 76 14 126 40zM216 146c44-34 100-54 126-38-30-4-76 14-126 40z" fill="#b9112a"/>
+            <path d="M186 158c-40 14-84 18-116 10M214 158c40 14 84 18 116 10" stroke="#ff9aa7" stroke-width="2.500" fill="none" stroke-linecap="round" opacity=".7"/>
+          </g>
+          <path d="M174 128c14-12 38-12 52 0 8 14 8 32 0 46-14 12-38 12-52 0-8-14-8-32 0-46z" fill="url(#knot)"/>
+          <path d="M188 128c-5 14-5 32 0 46M210 126c4 15 4 34 0 49" stroke="#930a1d" stroke-width="2" fill="none" opacity=".6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="words" aria-live="polite">
+    <p id="details" hidden></p>
+    <p id="hint">Pull the bow to untie it</p>
+    <p id="sign" hidden>Lots of love, Tristan x</p>
+    <button id="again" hidden>Wrap it up again</button>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var stage = $('stage'), parcel = $('parcel'), bow = $('bow'), paper = $('paper');
+  var NS = 'http://www.w3.org/2000/svg', COLS = 4, ROWS = 3, W = 400, H = 306;
+  var phase = 'bow', left = 0, tugs = 0;
+
+  function buzz(p) { if (navigator.vibrate) { try { navigator.vibrate(p); } catch (e) {} } }
+
+  /* ---------- keyboard ---------- */
+  [14, 14, 14, 13, 12, 9].forEach(function (n, r) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    for (var i = 0; i < n; i++) {
+      var last = r === 0 && i === n - 1;
+      var k = document.createElement(last ? 'button' : 'div');
+      k.className = 'key';
+      if (last) { k.id = 'touchid'; k.setAttribute('aria-label', 'Press the fingerprint key'); k.disabled = true; }
+      if (r === 5 && i === 4) k.style.flex = 5;
+      if ((r === 3 || r === 4) && (i === 0 || i === n - 1)) k.style.flex = r === 3 ? 1.6 : 2.2;
+      row.appendChild(k);
+    }
+    $('keys').appendChild(row);
+  });
+
+  /* ---------- paper: jagged pieces that share their torn edges ---------- */
+  function jag(a, b, straight) {
+    var pts = [a];
+    if (!straight) {
+      for (var i = 1; i < 8; i++) {
+        var t = i / 8, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), o = (Math.random() - .5) * 15;
+        pts.push([a[0] + dx * t - dy / len * o, a[1] + dy * t + dx / len * o]);
+      }
+    }
+    pts.push(b);
+    return pts;
+  }
+  function wrapPaper() {
+    var P = [], hor = [], ver = [], r, c;
+    for (r = 0; r <= ROWS; r++) {
+      P[r] = [];
+      for (c = 0; c <= COLS; c++) P[r][c] = [
+        c * W / COLS + (c % COLS ? (Math.random() - .5) * 34 : 0),
+        r * H / ROWS + (r % ROWS ? (Math.random() - .5) * 34 : 0)];
+    }
+    for (r = 0; r <= ROWS; r++) { hor[r] = []; for (c = 0; c < COLS; c++) hor[r][c] = jag(P[r][c], P[r][c + 1], r % ROWS === 0); }
+    for (r = 0; r < ROWS; r++) { ver[r] = []; for (c = 0; c <= COLS; c++) ver[r][c] = jag(P[r][c], P[r + 1][c], c % COLS === 0); }
+    $('edges').textContent = ''; $('faces').textContent = '';
+    left = COLS * ROWS;
+    for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
+      var pts = hor[r][c].concat(ver[r][c + 1], hor[r + 1][c].slice().reverse(), ver[r][c].slice().reverse());
+      var d = 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L') + 'Z';
+      var edge = document.createElementNS(NS, 'path'), face = document.createElementNS(NS, 'path');
+      edge.setAttribute('d', d); edge.setAttribute('fill', '#fff'); edge.setAttribute('stroke', '#fff'); edge.setAttribute('stroke-width', '6'); edge.setAttribute('stroke-linejoin', 'round');
+      /* the outside of the parcel must not show white until something is torn */
+      edge.style.visibility = 'hidden';
+      face.setAttribute('d', d); face.setAttribute('fill', 'url(#wrap)'); face.setAttribute('stroke', 'url(#wrap)'); face.setAttribute('stroke-width', '1');
+      face.setAttribute('class', 'face');
+      face._edge = edge;
+      $('edges').appendChild(edge); $('faces').appendChild(face);
+    }
+  }
+  function tear(face) {
+    if (phase !== 'paper' || !face || !face.classList || !face.classList.contains('face') || face.classList.contains('torn')) return;
+    var a = Math.random() * 6.283, d = 260 + Math.random() * 220;
+    face.style.setProperty('--tx', Math.cos(a) * d + 'px');
+    face.style.setProperty('--ty', Math.sin(a) * d + 60 + 'px');
+    face.style.setProperty('--tr', (Math.random() - .5) * 420 + 'deg');
+    face.classList.add('torn');
+    face._edge.remove();
+    $('edges').childNodes.forEach(function (e) { e.style.visibility = ''; });
+    $('shadow').style.opacity = 0;
+    buzz(14);
+    if (--left === 0) openLaptop();
+  }
+  var tearing = false;
+  paper.addEventListener('mousedown', function (e) { e.preventDefault(); });
+  paper.addEventListener('pointerdown', function (e) { tearing = true; tear(e.target); });
+  addEventListener('pointermove', function (e) { if (tearing) tear(document.elementFromPoint(e.clientX, e.clientY)); });
+  addEventListener('pointerup', function () { tearing = false; });
+  addEventListener('pointercancel', function () { tearing = false; });
+  paper.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tear(document.querySelector('.face:not(.torn)')); }
+  });
+
+  /* ---------- bow ---------- */
+  var grab = null, moved = false;
+  function setBow(dx, dy, pull) {
+    bow.style.setProperty('--dx', dx * .6 + 'px');
+    bow.style.setProperty('--dy', dy * .6 + 'px');
+    bow.style.setProperty('--rot', dx * .06 + 'deg');
+    bow.style.setProperty('--pull', pull);
+  }
+  bow.addEventListener('pointerdown', function (e) {
+    if (phase !== 'bow') return;
+    grab = { x: e.clientX, y: e.clientY }; moved = false;
+    bow.classList.add('held');
+    try { bow.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  bow.addEventListener('pointermove', function (e) {
+    if (!grab) return;
+    var dx = e.clientX - grab.x, dy = e.clientY - grab.y, pull = Math.hypot(dx, dy) / (stage.clientWidth * .32);
+    if (pull > .06) moved = true;
+    setBow(dx, dy, Math.min(pull, 1));
+    if (pull >= 1) untie();
+  });
+  function drop() { if (!grab) return; grab = null; bow.classList.remove('held'); if (phase === 'bow') setBow(0, 0, tugs * .4); }
+  bow.addEventListener('pointerup', drop);
+  bow.addEventListener('pointercancel', drop);
+  /* tapping works too: the first tap loosens it, the second unties it. Keyboard unties at once. */
+  bow.addEventListener('click', function (e) {
+    if (phase !== 'bow' || moved) { moved = false; return; }
+    if (e.detail === 0) { untie(); paper.focus({ preventScroll: true }); return; }
+    if (++tugs > 1) return untie();
+    setBow(0, 0, .4);
+    $('hint').textContent = 'It’s coming loose. Pull again!';
+  });
+  function untie() {
+    if (phase !== 'bow') return;
+    phase = 'paper'; grab = null;
+    bow.classList.remove('held');
+    parcel.classList.add('untied');
+    bow.tabIndex = -1; paper.setAttribute('tabindex', '0');
+    stage.classList.add('show-laptop');
+    $('hint').textContent = 'Now tear off the paper';
+    buzz(30);
+  }
+
+  /* ---------- laptop ---------- */
+  function openLaptop() {
+    phase = 'opening';
+    paper.removeAttribute('tabindex');
+    $('hint').textContent = '';
+    setTimeout(function () { parcel.hidden = true; stage.classList.add('is-open'); }, calm ? 50 : 1100);
+    setTimeout(function () {
+      phase = 'wake';
+      $('title').textContent = 'It’s a MacBook Neo!';
+      $('details').textContent = 'In silver, with 512GB of storage and a fingerprint key so only you can unlock it.';
+      $('details').hidden = false;
+      $('hint').textContent = 'Press the glowing key to wake it up';
+      stage.classList.add('waiting');
+      $('touchid').disabled = false;
+      burst(innerWidth / 2, innerHeight * .42, 110);
+      buzz([40, 60, 40]);
+    }, calm ? 100 : 2700);
+  }
+  $('laptop').addEventListener('click', function () {
+    if (phase !== 'wake') return;
+    phase = 'done';
+    stage.classList.remove('waiting');
+    stage.classList.add('awake');
+    $('touchid').disabled = true;
+    $('title').textContent = 'Merry Christmas and happy birthday, Leah';
+    $('hint').hidden = true;
+    $('sign').hidden = false; $('again').hidden = false;
+    burst(innerWidth * .15, innerHeight * .55, 90);
+    burst(innerWidth * .85, innerHeight * .55, 90);
+    buzz([20, 40, 80]);
+  });
+  $('again').addEventListener('click', function () { location.reload(); });
+
+  /* ---------- snow and confetti ---------- */
+  var sc = $('snow'), cc = $('confetti'), s = sc.getContext('2d'), k = cc.getContext('2d'), flakes = [], bits = [];
+  function size() {
+    var d = Math.min(devicePixelRatio || 1, 2);
+    [sc, cc].forEach(function (c) { c.width = innerWidth * d; c.height = innerHeight * d; c.getContext('2d').setTransform(d, 0, 0, d, 0, 0); });
+  }
+  addEventListener('resize', size); size();
+  for (var i = 0; i < 60; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.6, p: Math.random() * 6 });
+  function burst(x, y, n) {
+    if (calm) return;
+    var col = ['#d5162f', '#fff6ea', '#ffc94d', '#f7a8b8', '#2f9b78'];
+    while (n--) {
+      var a = Math.random() * 6.283, v = 3 + Math.random() * 9;
+      bits.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 5, w: 5 + Math.random() * 6, h: 8 + Math.random() * 7, a: a, va: (Math.random() - .5) * .3, c: col[n % 5], life: 170 });
+    }
+  }
+  var prev = 0;
+  function tick(t) {
+    var f = Math.min((t - prev) / 16.7, 3); prev = t;
+    s.clearRect(0, 0, innerWidth, innerHeight);
+    s.fillStyle = 'rgba(255,255,255,.75)';
+    flakes.forEach(function (q) {
+      q.y += q.r * .00045 * f; if (q.y > 1.02) { q.y = -.02; q.x = Math.random(); }
+      s.beginPath(); s.arc(q.x * innerWidth + Math.sin(t / 1800 + q.p) * 14, q.y * innerHeight, q.r, 0, 6.283); s.fill();
+    });
+    k.clearRect(0, 0, innerWidth, innerHeight);
+    bits = bits.filter(function (b) { return b.life > 0 && b.y < innerHeight + 30; });
+    bits.forEach(function (b) {
+      b.vy += .19 * f; b.x += b.vx * f; b.y += b.vy * f; b.a += b.va * f; b.life -= f;
+      k.save(); k.translate(b.x, b.y); k.rotate(b.a); k.globalAlpha = Math.max(0, Math.min(1, b.life / 50));
+      k.fillStyle = b.c; k.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); k.restore();
+    });
+    requestAnimationFrame(tick);
+  }
+  if (!calm) requestAnimationFrame(tick);
+
+  wrapPaper();
+})();
+</script>
+</body>
+</html>
